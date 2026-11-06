@@ -1,0 +1,1240 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="CareHours: your care visits, paid hours and claimable mileage, worked out from your rota.">
+<meta name="theme-color" content="#0A0E1A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CareHours">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>CareHours</title>
+</head>
+<body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one phone-width column — gradient header with today's run, then add-rota, pay-period tiles, and day cards with weekday badges. Deliberately dark, matching the Android app. */
+:root {
+  --bg: #0A0E1A;
+  --card: #151B31;
+  --card-hi: #1C2442;
+  --line: #283152;
+  --ink: #F5F1E8;
+  --muted: #98A1BC;
+  --gold: #FBBF24;
+  --amber: #FBBF24;
+  --pink: #F472B6;
+  --sky: #38BDF8;
+  --teal: #2DD4BF;
+  --coral: #FB7185;
+  --violet: #8B7CF6;
+  --hero: linear-gradient(135deg, #4338CA 0%, #7E22CE 55%, #DB2777 100%);
+  --t-amber: linear-gradient(135deg, #FBBF24, #EA580C);
+  --t-sky: linear-gradient(135deg, #38BDF8, #4F46E5);
+  --t-pink: linear-gradient(135deg, #F472B6, #9333EA);
+  --t-teal: linear-gradient(135deg, #2DD4BF, #047857);
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: #4338CA; }
+.wrap { max-width: 560px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 40px; }
+.num { font-variant-numeric: tabular-nums; }
+.over { font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; }
+.serif { font-family: var(--display); font-weight: 700; letter-spacing: -.01em; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible, label:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* Hero */
+.hero { background: var(--hero);
+  margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); padding-block: 22px 24px; border-radius: 0 0 30px 30px; box-shadow: 0 10px 30px -12px #7E22CE99; }
+.hero .over { color: #FDE68A; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.hero h1 { font-family: var(--display); font-size: 40px; line-height: 1.05; margin: 10px 0 4px; font-weight: 700; text-wrap: balance; }
+.hero .sub { color: #F3E8FF; opacity: .9; }
+.next { margin-top: 16px; background: linear-gradient(90deg, #FDE68A, #FBBF24); color: #1E1606; border-radius: 16px; padding: 12px 16px; font-weight: 700; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.next .tag { font-size: 11px; letter-spacing: .14em; background: #1E160614; padding: 2px 8px; border-radius: 99px; }
+.store { font-size: 12px; color: #F3E8FF; opacity: .8; margin-top: 14px; }
+
+/* Sections */
+.sec { display: flex; align-items: center; gap: 12px; margin: 26px 0 12px; }
+.sec .over { white-space: nowrap; }
+.sec::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, currentColor, transparent); opacity: .5; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+
+/* Buttons */
+.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn { min-height: 54px; border-radius: 28px; padding: 12px 16px; font-weight: 700; font-size: 15.5px; display: flex; align-items: center; justify-content: center; gap: 8px; transition: transform .12s; }
+.btn:active { transform: scale(.97); }
+.btn.gold { background: linear-gradient(135deg, #FDE68A, #F59E0B 55%, #EA580C); color: #1E1606; }
+.btn.pink { background: var(--t-pink); color: #fff; }
+.btn.sky { background: var(--t-sky); color: #fff; }
+.btn.ghost { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.btn.danger { background: transparent; color: var(--coral); border: 1px solid #FB718566; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.btn svg { width: 20px; height: 20px; flex: none; }
+.btn.wide { grid-column: 1 / -1; }
+.paste { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font: inherit; font-size: 16px; width: 100%; min-height: 220px; resize: vertical; }
+
+/* Period nav */
+.pnav { display: flex; align-items: center; gap: 10px; }
+.pnav .label { flex: 1; text-align: center; font-family: var(--display); font-size: 19px; }
+.pill { min-height: 40px; padding: 8px 14px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); color: var(--ink); font-weight: 600; font-size: 14px; }
+
+/* Tiles */
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.tile { border-radius: 22px; padding: 16px; color: #fff; box-shadow: 0 8px 20px -10px #0008; min-width: 0; }
+.tile .over { color: #ffffffDD; }
+.tile .v { font-family: var(--display); font-size: 32px; font-weight: 700; margin-top: 4px; text-shadow: 0 2px 6px #0003; }
+.tile .v small { font-family: var(--body); font-size: 13px; font-weight: 600; opacity: .85; margin-left: 4px; }
+.tile.a { background: var(--t-amber); } .tile.s { background: var(--t-sky); } .tile.p { background: var(--t-pink); } .tile.t { background: var(--t-teal); }
+
+.plancard { margin-top: 18px; display: grid; gap: 12px; border-color: #FBBF2499; }
+.lock { display: grid; gap: 6px; text-align: center; padding: 22px 18px; }
+.lock b { font-family: var(--display); font-size: 20px; }
+
+/* Mileage settings */
+.mset { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.mset label { font-size: 13px; color: var(--muted); }
+select { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; font: inherit; font-size: 15px; min-height: 40px; }
+
+/* Cards */
+.card { background: linear-gradient(180deg, var(--card-hi), var(--card)); border: 1px solid var(--line); border-radius: 22px; padding: 14px; }
+.days { display: grid; gap: 10px; }
+.day { display: flex; gap: 14px; align-items: center; text-align: left; width: 100%; }
+.day.today { border-color: #FBBF24AA; }
+.badge { width: 58px; flex: none; border-radius: 16px; padding: 8px 4px; text-align: center; color: #fff; }
+.badge .w { font-size: 11px; letter-spacing: .12em; font-weight: 700; opacity: .92; }
+.badge .d { font-family: var(--display); font-size: 24px; font-weight: 700; line-height: 1.1; }
+.wd1 { background: linear-gradient(135deg,#38BDF8,#2563EB); } .wd2 { background: linear-gradient(135deg,#34D399,#059669); }
+.wd3 { background: linear-gradient(135deg,#FBBF24,#EA580C); } .wd4 { background: linear-gradient(135deg,#F472B6,#DB2777); }
+.wd5 { background: linear-gradient(135deg,#A78BFA,#7C3AED); } .wd6 { background: linear-gradient(135deg,#2DD4BF,#0E7490); }
+.wd0 { background: linear-gradient(135deg,#FB7185,#E11D48); }
+.day .body { flex: 1; min-width: 0; }
+.day .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.day .name { font-weight: 700; font-size: 16px; }
+.day .paid { font-family: var(--display); font-size: 21px; color: var(--amber); font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); }
+.empty { padding: 18px; color: var(--muted); }
+.tip { margin-top: 26px; font-size: 13px; color: var(--muted); }
+.tip b { color: var(--ink); }
+.credit { margin-top: 10px; font-size: 11.5px; color: var(--muted); opacity: .8; }
+
+/* Sheets */
+.scrim { position: fixed; inset: 0; background: #05070Fcc; z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: var(--bg); border: 1px solid var(--line); border-bottom: 0; border-radius: 26px 26px 0 0; width: 100%; max-width: 560px; max-height: 88vh; display: flex; flex-direction: column;
+  padding: 18px max(16px, env(safe-area-inset-left, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-right, 0px)); }
+.sheet h2 { font-family: var(--display); font-size: 24px; margin: 4px 0 2px; }
+.sheet .scroll { overflow-y: auto; margin: 12px 0; display: grid; gap: 8px; min-height: 0; }
+.sheet .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.visit { display: grid; gap: 2px; }
+.visit .t { color: var(--amber); font-weight: 700; font-size: 14px; display: flex; justify-content: space-between; gap: 10px; }
+.check .visit { flex: 1; min-width: 0; }
+.visit .c { font-weight: 700; font-size: 16px; }
+.pcrow { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.pcrow input { width: 120px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font: inherit; font-size: 16px; text-transform: uppercase; }
+.vbtns { display: flex; gap: 8px; margin-top: 8px; }
+.btn.sm { min-height: 40px; padding: 8px 14px; font-size: 14px; border-radius: 20px; flex: 1; }
+.vedit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.vedit label { display: grid; gap: 4px; min-width: 0; }
+.vedit .full { grid-column: 1 / -1; }
+.vedit input { background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 16px; width: 100%; min-width: 0; }
+.vedit input.pc { text-transform: uppercase; }
+.vedit input.pc::placeholder, .pcrow input::placeholder { text-transform: none; }
+.card.visit.new { border-color: var(--sky); }
+.leg { display: flex; justify-content: space-between; gap: 12px; padding: 8px 2px; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.leg:last-child { border-bottom: 0; }
+.leg .route { min-width: 0; }
+.leg .mi { font-weight: 700; white-space: nowrap; color: var(--sky); }
+.leg.off .mi { color: var(--muted); font-weight: 600; }
+.check { display: flex; gap: 12px; align-items: center; }
+.check input { width: 22px; height: 22px; accent-color: #F472B6; flex: none; }
+.field { display: grid; gap: 6px; }
+.field input { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font: inherit; font-size: 16px; width: 100%; }
+.ok { color: var(--teal); } .warn { color: var(--coral); }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); font-weight: 600; padding: 10px 18px; border-radius: 99px; z-index: 30; box-shadow: 0 8px 24px #0008; max-width: calc(100% - 32px); }
+.spin { width: 18px; height: 18px; border: 2px solid #ffffff55; border-top-color: #fff; border-radius: 50%; animation: s 0.8s linear infinite; }
+@keyframes s { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } .btn { transition: none; } }
+@media (max-width: 360px) { .hero h1 { font-size: 34px; } .tile .v { font-size: 27px; } }
+</style>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="over"><span>CareHours</span><span id="heroDate">—</span></div>
+    <h1 id="heroBig">Your rota</h1>
+    <div class="sub num" id="heroLine">Add your rota PDF or screenshots to see today's run.</div>
+    <div class="next num" id="heroNext" hidden></div>
+    <div class="store" id="storeNote">Loading your rota…</div>
+    <div class="store" id="planNote"></div>
+  </header>
+
+  <section class="card plancard" id="planCard" hidden aria-labelledby="planTitle">
+    <div class="over" id="planTitle" style="color:var(--gold)">Activate CareHours</div>
+    <p id="planMsg" style="margin:0"></p>
+    <label class="field" for="codeIn"><span class="small muted">Activation code</span>
+      <input id="codeIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste your code, starting CHI1-"></label>
+    <div class="btns">
+      <button class="btn gold" id="codeBtn" type="button">Activate</button>
+      <button class="btn ghost" id="askBtn" type="button">Copy message to Rajitha</button>
+    </div>
+    <p class="small muted" id="askText" style="margin:0; user-select:text"></p>
+  </section>
+
+  <div class="sec" style="color:var(--sky)"><span class="over">Add your rota</span></div>
+  <div class="btns">
+    <button class="btn gold" id="pdfBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+      Rota PDF</button>
+    <button class="btn pink" id="shotBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg>
+      Screenshots</button>
+    <button class="btn sky wide" id="pasteBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></svg>
+      Paste text (Live Text)</button>
+  </div>
+  <input type="file" id="pdfIn" accept="application/pdf,.pdf" hidden>
+  <input type="file" id="shotIn" accept="image/*" multiple hidden>
+  <p class="small muted" id="addHint">Screenshots: your day's run from the Access Care Planning app, read on your phone and never sent anywhere. Paste text: copy each screenshot's text with Live Text and paste it in. Rota PDF: the weekly “Rotas by Employee” file.</p>
+
+  <div class="sec" style="color:var(--amber)"><span class="over">Pay period</span></div>
+  <div class="pnav">
+    <button class="pill" id="prevP" type="button" aria-label="Earlier pay period">‹ Earlier</button>
+    <div class="label num" id="pLabel">—</div>
+    <button class="pill" id="nextP" type="button" aria-label="Later pay period">Later ›</button>
+  </div>
+  <div class="tiles">
+    <div class="tile a"><div class="over">Paid hours</div><div class="v num" id="tPaid">—</div></div>
+    <div class="tile s"><div class="over">Visits</div><div class="v num" id="tVisits">—</div></div>
+    <div class="tile p"><div class="over">Unpaid gaps</div><div class="v num" id="tGaps">—</div></div>
+    <div class="tile t"><div class="over">Claimable miles</div><div class="v num" id="tMiles">—</div></div>
+  </div>
+  <p class="small muted num" id="pNote"></p>
+  <div class="mset">
+    <label for="breakSel">After a long break, start a new run from the next client:</label>
+    <select id="breakSel">
+      <option value="0">Never (count every trip)</option>
+      <option value="60">Breaks of 1 hour or more</option>
+      <option value="120">Breaks of 2 hours or more</option>
+      <option value="180">Breaks of 3 hours or more</option>
+    </select>
+  </div>
+
+  <div class="sec" style="color:var(--pink)"><span class="over">Day by day</span></div>
+  <div class="days" id="days"><div class="card empty">Your days will appear here once you add a rota.</div></div>
+
+  <p class="tip"><b>How mileage works:</b> CareHours reads each client's postcode from your rota and adds up the road miles from one client to the next. Your day starts at the first client, so the drive from home isn't counted. Miles are estimated from postcodes; tap a day to check each trip or type your own figure.</p>
+  <p class="tip"><b>On iPhone:</b> open this page in Safari, tap the Share button, then <b>Add to Home Screen</b> to keep CareHours with your apps.</p>
+  <p class="credit">Postcode locations: Contains OS data © Crown copyright and database right. Contains Royal Mail data © Royal Mail copyright and database right. Source: Office for National Statistics, Open Government Licence.</p>
+</div>
+
+<div id="sheetHost"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+// ---- Postcodes ----
+const PC_RE = /\b([A-Z]{1,2}\d[A-Z\d]?)\s?(\d[A-Z]{2})\b/g;
+const Postcodes = (() => {
+  const units = new Map();      // "BH317AA" -> [lat, lon]
+  const sectors = new Map();    // "BH317" -> [sumLat, sumLon, n]
+  const districts = new Map();  // "BH31" -> [sumLat, sumLon, n]
+  const loaded = new Map();     // area -> Promise
+  const failed = new Set();
+  const norm = s => { const p = String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); return /^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/.test(p) ? p : ""; };
+  const pretty = p => p ? p.slice(0, -3) + " " + p.slice(-3) : "";
+  const area = p => (p.match(/^[A-Z]{1,2}/) || [""])[0];
+  const add = (m, k, la, lo) => { const v = m.get(k); if (v) { v[0] += la; v[1] += lo; v[2]++; } else m.set(k, [la, lo, 1]); };
+  function load(a) {
+    if (!a || failed.has(a)) return Promise.resolve(false);
+    if (loaded.has(a)) return loaded.get(a);
+    const p = fetch("pc/" + a + ".txt").then(r => { if (!r.ok) throw 0; return r.text(); }).then(txt => {
+      for (const line of txt.split("\n")) {
+        if (!line) continue;
+        const [pc, la, lo] = line.split(" ");
+        const lat = +la / 1e4, lon = +lo / 1e4;
+        units.set(pc, [lat, lon]);
+        add(sectors, pc.slice(0, -2), lat, lon);
+        add(districts, pc.slice(0, -3), lat, lon);
+      }
+      return true;
+    }).catch(() => { failed.add(a); loaded.delete(a); return false; });
+    loaded.set(a, p);
+    return p;
+  }
+  const tried = a => loaded.has(a) || failed.has(a);
+  // Exact postcode first; a postcode newer than the data falls back to its sector, then its district.
+  function where(p) {
+    if (!p) return null;
+    const u = units.get(p); if (u) return { ll: u, exact: true };
+    const s = sectors.get(p.slice(0, -2)); if (s) return { ll: [s[0] / s[2], s[1] / s[2]], exact: false };
+    const d = districts.get(p.slice(0, -3)); if (d) return { ll: [d[0] / d[2], d[1] / d[2]], exact: false };
+    return null;
+  }
+  return { norm, pretty, area, load, where, tried };
+})();
+
+// ---- Activation codes (iPhone) ----
+// Codes are signed with a private key that only the seller's Key Maker holds; this page can only check them.
+// Each code is for one phone (its Phone ID) and has an end date.
+const LIC_PUB = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE9t9rAbgioBW5VwWNK47UPrwjddoceNVfBI-ufSyHuuKTgfxdO8FtXeoxkzSkYP8f-kyoRTQx9eFhPMXOBhegsg";
+const SELLER = "Rajitha";
+const Licence = (() => {
+  const b64u = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); s += "=".repeat((4 - s.length % 4) % 4); return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+  let key = null;
+  async function check(code) {
+    const m = String(code || "").replace(/\s+/g, "").match(/^CHI1-([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/);
+    if (!m) return { ok: false, why: "That doesn't look like a CareHours iPhone code. It starts with CHI1-." };
+    let p;
+    try { p = JSON.parse(new TextDecoder().decode(b64u(m[1]))); } catch { return { ok: false, why: "That code is incomplete. Copy the whole code and try again." }; }
+    try {
+      if (!key) key = await crypto.subtle.importKey("spki", b64u(LIC_PUB), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+      const good = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, b64u(m[2]), new TextEncoder().encode(m[1]));
+      if (!good) return { ok: false, why: "That code isn't valid. Check you copied all of it." };
+    } catch { return { ok: false, why: "That code couldn't be checked. Copy the whole code and try again." }; }
+    if (!p || p.v !== 2 || !p.d || !/^\d{4}-\d{2}-\d{2}$/.test(p.e || "")) return { ok: false, why: "That code isn't valid." };
+    return { ok: true, code: m[0], phone: p.d, name: p.n || "", exp: p.e, kind: p.t === "trial" ? "trial" : "plan" };
+  }
+  // A Phone ID made once on this phone and kept with its saved rota.
+  const ALPHA = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const normId = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const showId = s => s.slice(0, 4) + "-" + s.slice(4);
+  function phoneId() {
+    let id = null; try { id = localStorage.getItem("carehours.phoneId"); } catch {}
+    if (!id || !/^[A-Z0-9]{8}$/.test(id)) {
+      const r = crypto.getRandomValues(new Uint8Array(8));
+      id = Array.from(r, b => ALPHA[b % ALPHA.length]).join("");
+      try { localStorage.setItem("carehours.phoneId", id); } catch {}
+    }
+    return id;
+  }
+  return { check, phoneId, normId, showId };
+})();
+
+const ROAD_FACTOR = 1.3; // straight-line distance × 1.3 ≈ typical road distance for short local trips
+function roadMiles(a, b) {
+  const R = 3958.8, rad = x => x * Math.PI / 180;
+  const dLat = rad(b[0] - a[0]), dLon = rad(b[1] - a[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h)) * ROAD_FACTOR;
+}
+
+// ---- Rota PDF parser (same rules as the Android app, plus client postcodes) ----
+const RotaParse = (() => {
+  const MONTHS = {January:1,February:2,March:3,April:4,May:5,June:6,July:7,August:8,September:9,October:10,November:11,December:12};
+  const DATE = /(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) - (\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})/g;
+  const VISIT = /(\d{2}:\d{2}) (\d{2}:\d{2}) (\d{2}):(\d{2})([mh])\b/g;
+  const OTHER = /Other Employee (.+?) \((\d{2}:\d{2}) - (\d{2}:\d{2})\)/g;
+  const HEADER = /Altogether Care - Care At Home Limited.*?Actual Start Actual End|Planned Total Duration.*$/g;
+  const RANGE = /Visits for (.+?) between (\d{2})\/(\d{2})\/(\d{4}) and (\d{2})\/(\d{2})\/(\d{4})/;
+  const TOTAL = /Planned Total Duration (\d+):(\d{2})h/;
+  const pad = n => String(n).padStart(2, "0");
+  function cap(s) { return s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[^a-z])([a-z])/g, (m, a, b) => a + b.toUpperCase()) : s; }
+  function tidyName(s) { const c = s.indexOf(","); if (c < 0) return s.trim(); return (cap(s.slice(c + 1).trim()) + " " + cap(s.slice(0, c).trim())).trim(); }
+  function parse(raw) {
+    let text = raw.replace(/\s+/g, " ").trim();
+    const r = { visits: [], from: "", to: "", total: -1, who: "" };
+    const rm = text.match(RANGE);
+    if (rm) { r.who = tidyName(rm[1]); r.from = `${rm[4]}-${rm[3]}-${rm[2]}`; r.to = `${rm[7]}-${rm[6]}-${rm[5]}`; }
+    const tm = text.match(TOTAL);
+    if (tm) r.total = +tm[1] * 60 + +tm[2];
+    text = text.replace(HEADER, " ").replace(/\s+/g, " ");
+    const marks = [];
+    for (const [re, kind] of [[DATE, 0], [VISIT, 1], [OTHER, 2]]) {
+      re.lastIndex = 0; let m;
+      while ((m = re.exec(text))) marks.push({ s: m.index, e: m.index + m[0].length, kind, m });
+    }
+    marks.sort((a, b) => a.s - b.s);
+    let date = null, last = null;
+    marks.forEach((mk, i) => {
+      const chunkEnd = i + 1 < marks.length ? marks[i + 1].s : text.length;
+      if (mk.kind === 0) { date = `${mk.m[3]}-${pad(MONTHS[mk.m[2]])}-${pad(mk.m[1])}`; last = null; }
+      else if (mk.kind === 1 && date) {
+        let rest = text.slice(mk.e, chunkEnd).trim();
+        // The client's postcode sits in the visit's row; keep the last one found and take it out of the text.
+        let postcode = "";
+        const pcs = [...rest.toUpperCase().matchAll(PC_RE)];
+        if (pcs.length) postcode = Postcodes.norm(pcs[pcs.length - 1][1] + pcs[pcs.length - 1][2]);
+        rest = rest.replace(PC_RE, " ").replace(/\s+/g, " ").trim();
+        let aS = "", aE = "";
+        const t = rest.match(/^(.*?)\s*(\d{2}:\d{2})?\s*(\d{2}:\d{2})?\s*$/);
+        if (t) { rest = t[1].trim(); if (t[2] && t[3]) { aS = t[2]; aE = t[3]; } else aS = t[2] || t[3] || ""; }
+        let client = rest, service = "";
+        const n = rest.match(/^([^,]+, \S+)\s*(.*)$/);
+        if (n) { client = n[1]; service = n[2]; }
+        last = { date, start: mk.m[1], end: mk.m[2], minutes: +mk.m[3] * 60 + +mk.m[4], client: tidyName(client),
+          service: service.split(" - ")[0].trim(), actualStart: aS, actualEnd: aE, partner: "", postcode };
+        r.visits.push(last);
+      } else if (mk.kind === 2 && last) last.partner = tidyName(mk.m[1]);
+    });
+    return r;
+  }
+  return { parse };
+})();
+
+
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, "0");
+const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+const addMin = (t, n) => { const m = ((toMin(t) + n) % 1440 + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+const hm = m => m < 0 ? "—" : `${Math.floor(m / 60)}h${pad(m % 60)}`;
+const mi = m => m.toFixed(1);
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseISO = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dayLabel = s => { const d = parseISO(s); return `${WD[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`; };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+function toast(msg) { const t = el("div", "toast", msg); document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+const SHORT_REST = 11 * 60;
+const first = name => String(name || "").split(" ")[0];
+
+// Pay periods run 27th → 26th
+function periodStart(d) { return d.getDate() >= 27 ? new Date(d.getFullYear(), d.getMonth(), 27) : new Date(d.getFullYear(), d.getMonth() - 1, 27); }
+function periodEnd(s) { return new Date(s.getFullYear(), s.getMonth() + 1, 26); }
+
+// ---------- mileage settings (this device) ----------
+let breakMin = 120;
+try { const v = localStorage.getItem("carehours.breakMin"); if (v != null && !isNaN(+v)) breakMin = +v; } catch {}
+$("breakSel").value = String(breakMin);
+$("breakSel").onchange = e => { breakMin = +e.target.value; try { localStorage.setItem("carehours.breakMin", String(breakMin)); } catch {} render(); };
+
+// ---------- activation (this device) ----------
+const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+let lic = null;          // checked code
+let ownerView = false;   // the seller's own view is always unlocked
+const PHONE_ID = Licence.phoneId();
+
+// Today's date, never earlier than the latest date this device has seen (stops winding the clock back).
+function guardedToday() {
+  const t = iso(new Date()); const seen = ls.get("carehours.lastSeen");
+  const d = seen && seen > t ? seen : t;
+  if (d !== seen) ls.set("carehours.lastSeen", d);
+  return d;
+}
+function plan() {
+  if (ownerView) return { active: true, owner: true };
+  if (!lic) return { active: false };
+  const t = guardedToday();
+  const left = Math.round((parseISO(lic.exp) - parseISO(t)) / 864e5) + 1;
+  return left > 0 ? { active: true, lic, left } : { active: false, expired: true, lic };
+}
+const longDate = s => { const d = parseISO(s); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
+function requestText() {
+  return `Hi ${SELLER}, I'd like CareHours for my iPhone. My Phone ID is ${Licence.showId(PHONE_ID)}.`;
+}
+function renderPlan() {
+  const p = plan(); const card = $("planCard"); const note = $("planNote");
+  note.textContent = p.owner ? "Owner view: always unlocked."
+    : p.active ? (p.lic.kind === "trial" ? `Free trial · ${p.left} ${p.left === 1 ? "day" : "days"} left` : `Active until ${longDate(p.lic.exp)}`)
+    : p.expired ? (p.lic.kind === "trial" ? "Your free trial has ended." : `Your plan ended on ${longDate(p.lic.exp)}.`)
+    : "Not activated yet.";
+  const soon = p.active && !p.owner && p.left <= 7 && p.lic.kind !== "trial";
+  card.hidden = p.active && !soon && !(p.lic && p.lic.kind === "trial" && p.left <= 2);
+  $("planTitle").textContent = p.active ? "Renew CareHours" : "Activate CareHours";
+  $("planMsg").textContent = (p.active && p.lic
+    ? `Your ${p.lic.kind === "trial" ? "free trial" : "plan"} ends on ${longDate(p.lic.exp)}. Send ${SELLER} the message below for a code to keep using CareHours.`
+    : `Send ${SELLER} the message below to get your code: a free 7-day trial, then £55 a year.`)
+    + ` Your Phone ID is ${Licence.showId(PHONE_ID)}.`;
+  $("askText").textContent = requestText();
+  $("shotBtn").disabled = !p.active; $("pasteBtn").disabled = !p.active;
+}
+$("askBtn").onclick = async () => {
+  const txt = requestText();
+  try { await navigator.clipboard.writeText(txt); toast("Message copied. Paste it into WhatsApp."); }
+  catch { const r = document.createRange(); r.selectNodeContents($("askText")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Message selected. Copy it and send it."); }
+};
+$("codeBtn").onclick = async () => {
+  const res = await Licence.check($("codeIn").value);
+  if (!res.ok) { toast(res.why); return; }
+  if (Licence.normId(res.phone) !== PHONE_ID) { toast(`This code is for another phone. Your Phone ID is ${Licence.showId(PHONE_ID)}.`); return; }
+  const t = guardedToday();
+  if (res.exp < t) { toast(`That code ended on ${longDate(res.exp)}. Ask ${SELLER} for a new one.`); return; }
+  lic = res; ls.set("carehours.licence", res.code); $("codeIn").value = "";
+  render(); toast(res.kind === "trial" ? "Free trial started" : `Activated until ${longDate(res.exp)}`);
+};
+(async () => { const c = ls.get("carehours.licence"); if (c) { const r = await Licence.check(c); if (r.ok && Licence.normId(r.phone) === PHONE_ID) { lic = r; render(); } } })();
+
+// ---------- storage: saved on this phone ----------
+let days = {};          // date -> {date, visits:[], miles}
+let store = null;
+
+const Local = {
+  kind: "device",
+  async load() { try { return JSON.parse(localStorage.getItem("carehours.days") || "{}"); } catch { return {}; } },
+  async save(day) { try { const all = JSON.parse(localStorage.getItem("carehours.days") || "{}"); all[day.date] = day; localStorage.setItem("carehours.days", JSON.stringify(all)); } catch {} },
+  async remove(date) { try { const all = JSON.parse(localStorage.getItem("carehours.days") || "{}"); delete all[date]; localStorage.setItem("carehours.days", JSON.stringify(all)); } catch {} },
+};
+
+function makeDbStore(db, uid) {
+  const col = db.collection("data/users/" + uid);
+  return {
+    kind: "account",
+    async load() {
+      const snap = await col.get(); const out = {};
+      snap.docs.forEach(d => { const v = d.data(); if (v && v.date && Array.isArray(v.visits)) out[v.date] = v; });
+      return out;
+    },
+    async probe() { await col.doc("meta").set({ seen: iso(new Date()) }); },
+    async save(day) { await col.doc("d" + day.date).set(JSON.parse(JSON.stringify(day))); },
+    async remove(date) { await col.doc("d" + date).delete(); },
+    watch(cb) {
+      return col.onSnapshot(snap => {
+        const out = {};
+        snap.docs.forEach(d => { const v = d.data(); if (v && v.date && Array.isArray(v.visits)) out[v.date] = v; });
+        cb(out);
+      }, () => {});
+    },
+  };
+}
+
+async function initStore() {
+  store = Local;
+  days = await Local.load();
+  render();
+  try {
+    throw 0;
+    const db = null, user = null;
+    if (user && await user.isOwner()) { ownerView = true; render(); }
+    const uid = user ? await user.id() : null;
+    if (db && uid) {
+      const s = makeDbStore(db, uid);
+      await s.probe();   // people opening a shared link may not be allowed to save to an account: keep their rota on the phone instead
+      const remote = await s.load();
+      // Move anything saved on this device into the account the first time.
+      for (const d of Object.values(days)) if (!remote[d.date]) { await s.save(d); remote[d.date] = d; }
+      store = s; days = remote;
+      s.watch(all => { days = all; render(); });
+    }
+  } catch (e) { /* stay on device storage */ }
+  $("storeNote").textContent = store.kind === "account"
+    ? "Saved privately to your account, so it's on all your devices."
+    : "Saved on this phone. Always open CareHours the same way, from its Home Screen icon, so your rota stays.";
+  render();
+}
+
+async function saveDay(day) { days[day.date] = day; render(); try { await store.save(day); } catch { toast("Couldn't save — check your connection"); } }
+async function removeDay(date) { delete days[date]; render(); try { await store.remove(date); } catch {} }
+
+// Postcodes the carer's rota has given for each client, so screenshot days can reuse them.
+function knownPostcodes() {
+  const out = {};
+  for (const k of Object.keys(days).sort()) for (const v of days[k].visits || []) if (v.postcode && v.client) out[v.client.toLowerCase()] = v.postcode;
+  return out;
+}
+
+// ---------- mileage ----------
+let pcLoading = false;
+function ensurePostcodeData() {
+  const need = new Set();
+  for (const d of Object.values(days)) for (const v of d.visits || []) { const a = Postcodes.area(v.postcode || ""); if (a) need.add(a); }
+  const todo = [...need].filter(a => !Postcodes.tried(a));
+  if (!todo.length || pcLoading) return;
+  pcLoading = true;
+  Promise.all(todo.map(Postcodes.load)).then(() => { pcLoading = false; render(); });
+}
+
+// Client-to-client trips for one day. The day starts at the first client; the drive from home is never counted.
+function dayLegs(vs) {
+  const legs = [];
+  for (let i = 1; i < vs.length; i++) {
+    const a = vs[i - 1], b = vs[i];
+    const gap = toMin(b.start) - toMin(a.end);
+    const leg = { from: a.client, to: b.client, fromPc: a.postcode || "", toPc: b.postcode || "", depart: a.end, arrive: b.start, miles: null, counted: true, why: "" };
+    if (breakMin > 0 && gap >= breakMin) { leg.counted = false; leg.why = `${hm(gap)} break, new run`; }
+    else if (a.postcode && a.postcode === b.postcode) { leg.miles = 0; leg.why = "same postcode"; }
+    else {
+      const pa = Postcodes.where(a.postcode), pb = Postcodes.where(b.postcode);
+      if (pa && pb) { leg.miles = Math.round(roadMiles(pa.ll, pb.ll) * 10) / 10; if (!pa.exact || !pb.exact) leg.why = "approx. postcode"; }
+      else leg.why = (!a.postcode || !b.postcode) ? "no postcode" : "postcode not found";
+    }
+    legs.push(leg);
+  }
+  return legs;
+}
+
+// ---------- summaries ----------
+function summarise(date, prevEnd) {
+  const d = days[date]; const vs = [...d.visits].sort((a, b) => a.start.localeCompare(b.start));
+  const first = vs[0].start, last = vs.reduce((m, v) => v.end > m ? v.end : m, vs[0].end);
+  const paid = vs.reduce((a, v) => a + v.minutes, 0);
+  const span = toMin(last) - toMin(first);
+  let rest = -1;
+  if (prevEnd) { const gapDays = Math.round((parseISO(date) - parseISO(prevEnd.date)) / 864e5); rest = gapDays * 1440 - toMin(prevEnd.end) + toMin(first); }
+  const legs = dayLegs(vs);
+  const counted = legs.filter(l => l.counted);
+  const missing = counted.filter(l => l.miles == null).length;
+  const est = counted.reduce((s, l) => s + (l.miles || 0), 0);
+  const hasPc = vs.some(v => v.postcode);
+  const manual = typeof d.miles === "number";
+  const miles = manual ? d.miles : (hasPc ? Math.round(est * 10) / 10 : null);
+  return { date, visits: vs, first, last, paid, span, gap: Math.max(0, span - paid), doubles: vs.filter(v => v.partner).length, rest, legs, est, missing, manual, miles };
+}
+function allSummaries() {
+  const dates = Object.keys(days).filter(k => days[k].visits && days[k].visits.length).sort();
+  const out = {}; let prev = null;
+  for (const dt of dates) { const s = summarise(dt, prev); out[dt] = s; prev = { date: dt, end: s.last }; }
+  return out;
+}
+
+// ---------- render ----------
+let offset = 0;
+function render() {
+  ensurePostcodeData();
+  renderPlan();
+  const sums = allSummaries();
+  const now = new Date(); const today = iso(now);
+  $("heroDate").textContent = dayLabel(today);
+
+  if (!plan().active) {
+    const saved = Object.keys(sums).length;
+    $("heroBig").textContent = "CareHours";
+    $("heroLine").textContent = saved ? `Your rota is saved (${saved} ${saved === 1 ? "day" : "days"}). Activate to see your hours and miles.` : "Add your rota, then activate to see your hours and miles.";
+    $("heroNext").hidden = true;
+    for (const id of ["tPaid", "tVisits", "tGaps", "tMiles"]) $(id).textContent = "—";
+    $("pLabel").textContent = "—"; $("pNote").textContent = "";
+    const box = $("days"); box.replaceChildren();
+    const lock = el("div", "card lock");
+    lock.append(el("b", null, "Activate to unlock"), el("span", "small muted", `Your hours, unpaid gaps and claimable miles appear here once CareHours is activated. Message ${SELLER} for a free 7-day trial code.`));
+    box.append(lock);
+    return;
+  }
+
+  // Today
+  const t = sums[today];
+  const next = $("heroNext");
+  if (t) {
+    $("heroBig").textContent = `${hm(t.paid)} paid`;
+    $("heroLine").textContent = `${t.visits.length} visits · ${t.first} – ${t.last}` + (t.doubles ? ` · ${t.doubles} double-ups` : "") + (typeof t.miles === "number" ? ` · ${mi(t.miles)} mi` : "");
+    const nm = now.getHours() * 60 + now.getMinutes();
+    const nv = t.visits.find(v => toMin(v.end) > nm);
+    next.hidden = false; next.replaceChildren();
+    if (nv) {
+      next.append(el("span", "tag", toMin(nv.start) <= nm ? "NOW" : "NEXT"), el("span", "num", nv.start), el("span", null, nv.client + (nv.partner ? ` · with ${first(nv.partner)}` : "")));
+    } else next.append(el("span", null, "All visits done for today ✓"));
+  } else {
+    $("heroBig").textContent = Object.keys(sums).length ? "Day off" : "Your rota";
+    $("heroLine").textContent = Object.keys(sums).length ? "No visits on your rota for today." : "Add your rota PDF or screenshots to see today's run.";
+    next.hidden = true;
+  }
+
+  // Period
+  const ps = periodStart(now); ps.setMonth(ps.getMonth() + offset);
+  const pe = periodEnd(ps);
+  const a = iso(ps), b = iso(pe);
+  $("pLabel").textContent = `27 ${MON[ps.getMonth()]} – 26 ${MON[pe.getMonth()]} ${pe.getFullYear()}`;
+  const list = Object.values(sums).filter(s => s.date >= a && s.date <= b).sort((x, y) => y.date.localeCompare(x.date));
+  const has = list.length > 0;
+  $("tPaid").textContent = has ? hm(list.reduce((s, d) => s + d.paid, 0)) : "—";
+  $("tVisits").textContent = has ? list.reduce((s, d) => s + d.visits.length, 0) : "—";
+  $("tGaps").textContent = has ? hm(list.reduce((s, d) => s + d.gap, 0)) : "—";
+  const milesDays = list.filter(d => typeof d.miles === "number");
+  const tm = $("tMiles"); tm.replaceChildren();
+  if (milesDays.length) { tm.append(document.createTextNode(mi(milesDays.reduce((s, d) => s + d.miles, 0)))); tm.append(el("small", null, "mi")); }
+  else tm.textContent = "—";
+  const short = list.filter(d => d.rest >= 0 && d.rest < SHORT_REST).length;
+  const gapsMissing = list.reduce((s, d) => s + (d.manual ? 0 : d.missing), 0);
+  $("pNote").textContent = has ? `${list.length} days worked` + (short ? ` · ${short} ${short === 1 ? "night" : "nights"} with under 11h rest` : "") + (gapsMissing ? ` · ${gapsMissing} ${gapsMissing === 1 ? "trip" : "trips"} without a postcode` : "") : "";
+
+  const box = $("days"); box.replaceChildren();
+  if (!has) { box.append(el("div", "card empty", "Nothing saved for this pay period yet. Add your rota PDF or screenshots above.")); return; }
+  for (const d of list) {
+    const dt = parseISO(d.date);
+    const card = el("button", "card day" + (d.date === today ? " today" : "")); card.type = "button";
+    const badge = el("div", "badge wd" + dt.getDay());
+    badge.append(el("div", "w", WD[dt.getDay()].toUpperCase()), el("div", "d", String(dt.getDate())));
+    const body = el("div", "body");
+    const top = el("div", "top");
+    top.append(el("span", "name", (d.date === today ? "Today · " : "") + dayLabel(d.date)), el("span", "paid num", hm(d.paid)));
+    body.append(top, el("div", "small muted num", `${d.visits.length} visits · ${d.first} – ${d.last} · ${hm(d.gap)} unpaid gaps`));
+    const chips = el("div", "chips");
+    const chip = (txt, c) => { const x = el("span", "chip num", txt); x.style.setProperty("--c", c); chips.append(x); };
+    if (d.rest >= 0) chip(`${hm(d.rest)} rest${d.rest < SHORT_REST ? " · under 11h" : ""}`, d.rest < SHORT_REST ? "var(--coral)" : "var(--teal)");
+    if (d.doubles) chip(`${d.doubles} double-ups`, "var(--pink)");
+    if (typeof d.miles === "number") chip(`${mi(d.miles)} mi claimable${d.manual ? "" : " (est.)"}`, "var(--sky)");
+    if (!d.manual && d.missing) chip(`${d.missing} ${d.missing === 1 ? "trip needs" : "trips need"} a postcode`, "var(--amber)");
+    if (chips.childNodes.length) body.append(chips);
+    card.append(badge, body);
+    card.addEventListener("click", () => openDay(d));
+    box.append(card);
+  }
+}
+
+// ---------- sheets ----------
+function sheet(build) {
+  const host = $("sheetHost"); host.replaceChildren();
+  const scrim = el("div", "scrim"); const s = el("div", "sheet"); s.setAttribute("role", "dialog"); s.setAttribute("aria-modal", "true");
+  const close = () => host.replaceChildren();
+  scrim.addEventListener("click", e => { if (e.target === scrim) close(); });
+  build(s, close); scrim.append(s); host.append(scrim);
+  const f = s.querySelector("button, input"); if (f) f.focus({ preventScroll: true });
+  return close;
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("sheetHost").replaceChildren(); });
+
+function openDay(d) {
+  sheet((s, close) => {
+    s.append(el("div", "over", "Day detail"), el("h2", null, dayLabel(d.date)),
+      el("div", "muted num", `${d.visits.length} visits · ${hm(d.paid)} paid · ${d.first} – ${d.last}`));
+    const sc = el("div", "scroll");
+
+    // Trips
+    const trips = el("div", "card");
+    trips.append(el("div", "over", "Trips (from your first client)"));
+    if (!d.legs.length) trips.append(el("div", "small muted", "Only one visit, so no trips."));
+    for (const l of d.legs) {
+      const row = el("div", "leg" + (l.counted ? "" : " off"));
+      const route = el("div", "route");
+      route.append(el("div", null, `${first(l.from)} → ${first(l.to)}`));
+      route.append(el("div", "small muted num", `${l.depart} – ${l.arrive}` + (l.why ? ` · ${l.why}` : "")));
+      const val = !l.counted ? "not counted" : l.miles == null ? "?" : `${mi(l.miles)} mi`;
+      row.append(route, el("div", "mi num", val));
+      trips.append(row);
+    }
+    if (d.legs.length) trips.append(el("div", "small muted num", `Estimated total: ${mi(d.est)} mi` + (d.missing ? ` · ${d.missing} trip${d.missing === 1 ? "" : "s"} missing a postcode` : "")));
+    sc.append(trips);
+
+    // Visits: edit, delete or add. Changes are kept here until Save.
+    const work = JSON.parse(JSON.stringify(days[d.date].visits)).sort((a, b) => a.start.localeCompare(b.start)).map(v => ({ v, edit: false }));
+    const vbox = el("div"); vbox.style.display = "grid"; vbox.style.gap = "12px";
+    const field = (lab, cls, val, type = "text") => {
+      const l = el("label", cls || null); l.append(el("span", "small muted", lab));
+      const i = el("input"); i.type = type; i.value = val || ""; i.autocomplete = "off"; l.append(i); return [l, i];
+    };
+    const drawVisits = () => {
+      vbox.replaceChildren();
+      work.forEach((w, i) => {
+        const v = w.v; const c = el("div", "card visit" + (w.isNew ? " new" : ""));
+        if (w.edit) {
+          c.append(el("div", "over", w.isNew ? "New visit" : "Edit visit"));
+          const g = el("div", "vedit");
+          const [ls, s1] = field("Start", null, v.start, "time");
+          const [le, e1] = field("End", null, v.end, "time");
+          const [ln, n1] = field("Client name", "full", v.client === "Visit" ? "" : v.client);
+          const [lp, p1] = field("Postcode", "full", Postcodes.pretty(v.postcode || "")); p1.className = "pc"; p1.placeholder = "e.g. BH31 7AA";
+          g.append(ls, le, ln, lp); c.append(g);
+          w.read = () => ({ start: s1.value, end: e1.value, client: n1.value.trim(), postcode: p1.value.trim() });
+          const b = el("div", "vbtns");
+          const ok = el("button", "btn sky sm", "Done"); ok.type = "button";
+          ok.onclick = () => { const r = commit(w); if (r) { toast(r); return; } w.edit = false; w.isNew = false; drawVisits(); };
+          const cx = el("button", "btn ghost sm", w.isNew ? "Remove" : "Cancel"); cx.type = "button";
+          cx.onclick = () => { if (w.isNew) work.splice(i, 1); else { w.edit = false; w.read = null; } drawVisits(); };
+          b.append(cx, ok); c.append(b);
+        } else {
+          const tl = el("div", "t num"); tl.append(el("span", null, `${v.start} – ${v.end}`), el("span", "muted", hm(v.minutes)));
+          c.append(tl, el("div", "c", v.client));
+          let line = v.service || "";
+          if (v.actualStart) line += (line ? " · " : "") + `logged ${v.actualStart} – ${v.actualEnd || "…"}`;
+          if (line) c.append(el("div", "small muted num", line));
+          if (v.partner) { const ch = el("div", "chips"); const x = el("span", "chip", "Double-up with " + v.partner); x.style.setProperty("--c", "var(--pink)"); ch.append(x); c.append(ch); }
+          c.append(el("div", "small " + (v.postcode ? "muted" : "warn"), v.postcode ? Postcodes.pretty(v.postcode) : "No postcode, tap Edit to add one"));
+          const b = el("div", "vbtns");
+          const ed = el("button", "btn ghost sm", "Edit"); ed.type = "button";
+          ed.onclick = () => { work.forEach(x => { if (x.edit && !x.isNew) x.edit = false; }); w.edit = true; drawVisits(); };
+          const dl = el("button", "btn danger sm", "Delete"); dl.type = "button";
+          dl.onclick = () => {
+            if (!w.armed) { w.armed = true; dl.textContent = "Tap again to delete"; return; }
+            work.splice(i, 1); drawVisits(); toast("Visit removed. Tap Save to keep the change.");
+          };
+          b.append(ed, dl); c.append(b);
+        }
+        vbox.append(c);
+      });
+      if (!work.length) vbox.append(el("div", "card empty", "No visits left. Save to delete this day, or add a visit."));
+      const add = el("button", "btn ghost", "+ Add a visit"); add.type = "button";
+      add.onclick = () => {
+        const last = work.length ? work[work.length - 1].v.end : "09:00";
+        work.push({ v: { start: last, end: addMin(last, 30), minutes: 30, client: "", service: "", actualStart: "", actualEnd: "", partner: "", postcode: "" }, edit: true, isNew: true });
+        drawVisits(); const f = vbox.querySelector(".card.visit.new input"); if (f) f.focus();
+      };
+      vbox.append(add);
+    };
+    // Checks one edited visit and applies it; returns a message when something is wrong.
+    function commit(w) {
+      const r = w.read(); if (!r) return "";
+      if (!/^\d{2}:\d{2}$/.test(r.start) || !/^\d{2}:\d{2}$/.test(r.end)) return "Enter a start and end time";
+      let mins = toMin(r.end) - toMin(r.start); if (mins <= 0) mins += 1440;
+      if (mins > 720) return "The end time looks wrong";
+      const pc = Postcodes.norm(r.postcode); if (r.postcode && !pc) return "That postcode doesn't look right, e.g. BH31 7AA";
+      if (work.some(x => x !== w && x.v.start === r.start)) return `There's already a visit at ${r.start}. Edit or delete that one instead.`;
+      const clientChanged = r.client && r.client !== w.v.client;
+      Object.assign(w.v, { start: r.start, end: r.end, minutes: mins, client: r.client || "Visit", postcode: pc });
+      if (clientChanged && !pc) { const k = knownPostcodes()[w.v.client.toLowerCase()]; if (k) w.v.postcode = k; }
+      w.read = null; work.sort((a, b) => a.v.start.localeCompare(b.v.start));
+      return "";
+    }
+    drawVisits(); sc.append(vbox);
+
+    const f = el("label", "field"); f.htmlFor = "milesIn";
+    f.append(el("span", "over", "Your own claimable miles (optional)"));
+    const inp = el("input"); inp.id = "milesIn"; inp.type = "number"; inp.inputMode = "decimal"; inp.step = "0.1"; inp.min = "0";
+    inp.placeholder = d.legs.length ? `Leave blank to use ${mi(d.est)} mi` : "e.g. 18.4"; if (d.manual) inp.value = d.miles;
+    f.append(inp); sc.append(f);
+    const del = el("button", "btn danger", "Delete this day"); del.type = "button";
+    let armed = false;
+    del.addEventListener("click", () => {
+      if (!armed) { armed = true; del.textContent = "Tap again to delete"; return; }
+      removeDay(d.date); close(); toast("Day deleted");
+    });
+    sc.append(del);
+    s.append(sc);
+    const act = el("div", "actions");
+    const c1 = el("button", "btn ghost", "Close"); c1.type = "button"; c1.onclick = close;
+    const c2 = el("button", "btn sky", "Save"); c2.type = "button";
+    c2.onclick = () => {
+      for (const w of work) if (w.edit) { const r = commit(w); if (r) { toast(r); return; } w.edit = false; }
+      const day = JSON.parse(JSON.stringify(days[d.date]));
+      day.visits = work.map(w => w.v).sort((a, b) => a.start.localeCompare(b.start));
+      if (!day.visits.length) { removeDay(d.date); close(); toast("Day deleted"); return; }
+      const n = parseFloat(inp.value);
+      day.miles = inp.value.trim() !== "" && isFinite(n) && n >= 0 ? Math.round(n * 10) / 10 : null;
+      saveDay(day); close(); toast("Saved");
+    };
+    act.append(c1, c2); s.append(act);
+  });
+}
+
+// ---------- PDF import ----------
+$("pdfBtn").onclick = () => $("pdfIn").click();
+$("pdfIn").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  const btn = $("pdfBtn"); const old = btn.innerHTML; btn.disabled = true; btn.replaceChildren(el("span", "spin"), document.createTextNode(" Reading…"));
+  try {
+    if (!window.pdfjsLib) throw new Error("The PDF reader didn't load. Check your connection and try again.");
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+    let text = "";
+    for (let p = 1; p <= doc.numPages; p++) {
+      const tc = await (await doc.getPage(p)).getTextContent();
+      text += tc.items.map(i => i.str + (i.hasEOL ? " " : "")).join(" ") + " ";
+    }
+    const r = RotaParse.parse(text);
+    if (!r.visits.length) throw new Error("No visits found. Is this a “Rotas by Employee” PDF?");
+    reviewPdf(r);
+  } catch (err) {
+    sheet((s, close) => { s.append(el("h2", null, "Couldn't read that rota"), el("p", "muted", err.message || String(err))); const b = el("button", "btn ghost", "OK"); b.type = "button"; b.onclick = close; s.append(b); });
+  } finally { btn.disabled = false; btn.innerHTML = old; }
+};
+
+function reviewPdf(r) {
+  const parsed = r.visits.reduce((a, v) => a + v.minutes, 0);
+  const dates = [...new Set(r.visits.map(v => v.date))].sort();
+  const from = r.from || dates[0], to = r.to || dates[dates.length - 1];
+  const replacing = Object.keys(days).filter(k => k >= from && k <= to).length;
+  const withPc = r.visits.filter(v => v.postcode).length;
+  sheet((s, close) => {
+    s.append(el("div", "over", "Import rota"), el("h2", null, `${dayLabel(from)} – ${dayLabel(to)}`),
+      el("div", "muted num", `${r.visits.length} visits on ${dates.length} days · ${hm(parsed)} planned`));
+    const sc = el("div", "scroll");
+    const chk = r.total < 0 ? el("p", "muted", "The PDF has no total to check against.")
+      : r.total === parsed ? el("p", "ok", `✓ Matches the PDF's total of ${hm(r.total)}.`)
+      : el("p", "warn", `The PDF says ${hm(r.total)} but ${hm(parsed)} was read. Some visits may be missing.`);
+    sc.append(chk);
+    sc.append(withPc === r.visits.length ? el("p", "ok", `✓ Postcodes found for all ${withPc} visits, so mileage is worked out for you.`)
+      : withPc ? el("p", "warn", `Postcodes found for ${withPc} of ${r.visits.length} visits. You can add the rest by tapping a day.`)
+      : el("p", "warn", "No postcodes were found in this PDF, so mileage can't be worked out automatically. You can add postcodes by tapping a day."));
+    if (replacing) sc.append(el("p", "muted", `This replaces ${replacing} ${replacing === 1 ? "day" : "days"} already saved in this week. Miles you typed yourself are kept.`));
+    for (const dt of dates) {
+      const vs = r.visits.filter(v => v.date === dt);
+      const c = el("div", "card"); const tp = el("div", "visit");
+      const row = el("div", "t num"); row.append(el("span", null, dayLabel(dt)), el("span", null, hm(vs.reduce((a, v) => a + v.minutes, 0))));
+      const pcs = [...new Set(vs.map(v => v.postcode).filter(Boolean))].slice(0, 4).map(Postcodes.pretty);
+      tp.append(row, el("div", "small muted num", `${vs.length} visits · ${vs[0].start} – ${vs.reduce((m, v) => v.end > m ? v.end : m, "")}` + (pcs.length ? ` · ${pcs.join(", ")}` : "")));
+      c.append(tp); sc.append(c);
+    }
+    s.append(sc);
+    const act = el("div", "actions");
+    const c1 = el("button", "btn ghost", "Cancel"); c1.type = "button"; c1.onclick = close;
+    const c2 = el("button", "btn gold", "Import"); c2.type = "button";
+    c2.onclick = async () => {
+      close();
+      // Days in the PDF's range that the new rota no longer has are removed.
+      for (const k of Object.keys(days)) if (k >= from && k <= to && !dates.includes(k)) await removeDay(k);
+      for (const dt of dates) {
+        const old = days[dt];
+        await saveDay({ date: dt, visits: r.visits.filter(v => v.date === dt).map(({ date, ...v }) => v), miles: old && typeof old.miles === "number" ? old.miles : null });
+      }
+      const target = periodStart(parseISO(from)), cur = periodStart(new Date());
+      offset = (target.getFullYear() - cur.getFullYear()) * 12 + target.getMonth() - cur.getMonth();
+      render(); toast("Rota saved");
+    };
+    act.append(c1, c2); s.append(act);
+  });
+}
+
+// ---------- Screenshot import (read on the phone, nothing is sent anywhere) ----------
+// Text recognition runs in the browser with Tesseract; its engine and English data are published with this page.
+const OCR = (() => {
+  let ready = null;
+  const base = () => new URL("ocr/", location.href).href;
+  const SIMD_TEST = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
+  async function text(url) { const r = await fetch(url); if (!r.ok) throw new Error("load"); return r.text(); }
+  function start(onStatus) {
+    if (ready) return ready;
+    ready = (async () => {
+      if (!window.Tesseract) throw new Error("The screenshot reader didn't load. Check your connection and try again.");
+      let simd = false; try { simd = WebAssembly.validate(SIMD_TEST); } catch {}
+      onStatus("Getting the reader ready…");
+      const [core, wk] = await Promise.all([text(base() + (simd ? "tesseract-core-simd-lstm.wasm.js" : "tesseract-core-lstm.wasm.js")), text(base() + "worker.min.js")]);
+      // The engine goes into the worker itself, so the worker never has to load another script.
+      // The English data is published as base64 text (the host doesn't serve .gz files); this turns it back into bytes.
+      const shim = "(function(){var f=self.fetch.bind(self);self.fetch=async function(u,o){u=String(u);if(/eng\\.traineddata\\.gz$/.test(u)){var r=await f(u.replace(/eng\\.traineddata\\.gz$/,'eng-traineddata-gz.txt'));if(!r.ok)return r;var b=atob((await r.text()).trim()),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Response(a);}return f(u,o);};})();";
+      const url = URL.createObjectURL(new Blob([shim, "\n", core, "\n;\n", wk], { type: "text/javascript" }));
+      return Tesseract.createWorker("eng", 1, {
+        workerPath: url, workerBlobURL: false, corePath: base(), langPath: base().replace(/\/$/, ""), gzip: true,
+        logger: m => { if (m && m.status === "recognizing text") onStatus(`Reading… ${Math.round((m.progress || 0) * 100)}%`); else if (m && m.status) onStatus("Getting the reader ready…"); },
+      });
+    })().catch(err => { ready = null; throw err; });
+    return ready;
+  }
+  // Lines of text with where they sit on the image. Long scrolling screenshots are read in overlapping slices.
+  async function lines(file, onStatus) {
+    const worker = await start(onStatus);
+    const bmp = await createImageBitmap(file);
+    const scale = bmp.width > 1400 ? 1400 / bmp.width : bmp.width < 800 ? 800 / bmp.width : 1;
+    const W = Math.round(bmp.width * scale), H = Math.round(bmp.height * scale);
+    const slice = Math.max(1200, Math.round(W * 2.2)), overlap = Math.round(slice / 6);
+    const out = [];
+    for (let top = 0; top < H; top += slice - overlap) {
+      const h = Math.min(slice, H - top);
+      const c = document.createElement("canvas"); c.width = W; c.height = h;
+      const g = c.getContext("2d");
+      g.drawImage(bmp, 0, top / scale, bmp.width, h / scale, 0, 0, W, h);
+      // Grey, and dark screens turned light, which the reader handles best.
+      const img = g.getImageData(0, 0, W, h); const d = img.data; let sum = 0;
+      for (let i = 0; i < d.length; i += 4) { const y = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; d[i] = d[i + 1] = d[i + 2] = y; sum += y; }
+      if (sum / (d.length / 4) < 110) for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = 255 - d[i];
+      g.putImageData(img, 0, 0);
+      const { data } = await worker.recognize(c);
+      const first = top === 0, last = top + h >= H;
+      for (const l of data.lines || []) {
+        const t = (l.text || "").trim(); if (!t || !l.bbox) continue;
+        if (!first && l.bbox.y0 < overlap / 2) continue;
+        if (!last && l.bbox.y0 >= h - overlap / 2) continue;
+        out.push({ text: t, top: l.bbox.y0 + top, bottom: l.bbox.y1 + top, left: l.bbox.x0 });
+      }
+      if (last) break;
+    }
+    bmp.close?.();
+    return out;
+  }
+  return { start, lines };
+})();
+
+// Turns the Access Care Planning daily run into visits (same rules as the Android app, plus the client's postcode).
+// Everything between one start time and the next belongs to the first.
+const Shot = (() => {
+  const TIME_LINE = /^\s*([01]?\d|2[0-3])[:.]([0-5]\d)(?:\s*(?:am|pm))?(?:\s*[-–—to]+\s*([01]?\d|2[0-3])[:.]([0-5]\d))?(.*)$/i;
+  const HOURS_MINS = /\b(\d{1,2})\s*(?:h|hr|hrs|hour|hours)\b(?:\s*(\d{1,2})\s*(?:m|min|mins|minutes)\b)?/i;
+  const MINS = /\b(\d{1,3})\s*(?:m|min|mins|minutes)\b/i;
+  const NOT_NAMES = ["min", "mins", "hour", "visit", "visits", "completed", "complete", "in progress", "scheduled", "today",
+    "tomorrow", "yesterday", "personal care", "rapid support", "active recovery", "reablement", "double",
+    "check in", "check out", "checked", "notes", "note", "refer", "carer", "rota", "schedule", "planning",
+    "access", "menu", "search", "missed", "late", "cancelled", "call", "medication", "meds", "lunch", "tea",
+    "breakfast", "evening", "morning", "bed", "am", "pm", "start", "end", "travel", "miles", "monday", "tuesday",
+    "wednesday", "thursday", "friday", "saturday", "sunday", "mon", "tue", "wed", "thu", "fri", "sat", "sun",
+    // street words, so an address line isn't taken for a name
+    "close", "road", "rd", "lane", "ln", "way", "avenue", "ave", "drive", "dr", "street", "st", "gardens", "crescent",
+    "court", "place", "park", "terrace", "grove", "hill", "view", "mews", "walk", "square", "green", "rise", "row", "house", "flat"];
+  const pad = h => h.length === 1 ? "0" + h : h;
+  const toM = s => +s.slice(0, 2) * 60 + +s.slice(3, 5);
+  const addM = (s, n) => { const t = ((toM(s) + n) % 1440 + 1440) % 1440; return `${pad(String(Math.floor(t / 60)))}:${pad(String(t % 60))}`; };
+  const height = l => Math.max(1, l.bottom - l.top), mid = l => (l.top + l.bottom) / 2;
+  function findLength(s) {
+    const hm = s.match(HOURS_MINS); if (hm) return +hm[1] * 60 + (hm[2] ? +hm[2] : 0);
+    const mm = s.match(MINS); if (mm) return +mm[1];
+    return -1;
+  }
+  function hasName(s) {
+    const t = s.trim();
+    if (t.length < 3 || t.length > 40 || !/^[A-Za-z][A-Za-z'’.,\- ]+$/.test(t)) return false;
+    const low = t.toLowerCase();
+    for (const w of NOT_NAMES) if (low === w || low.startsWith(w + " ") || low.endsWith(" " + w) || low.includes(" " + w + " ")) return false;
+    return (t.match(/[A-Za-z]/g) || []).length >= 3;
+  }
+  function cleanName(s) {
+    let t = s.trim().replace(/\s+/g, " ");
+    if (t.includes(",")) { const [a, b] = t.split(/,(.*)/s); t = (b.trim() + " " + a.trim()).trim(); }
+    return t.split(" ").filter(Boolean).map(w => w === w.toUpperCase() && w.length > 1 ? w[0] + w.slice(1).toLowerCase() : w).join(" ");
+  }
+  function bestName(area, anchor) {
+    let best = null, score0 = -Infinity;
+    for (const l of area) {
+      if (!hasName(l.text)) continue;
+      const name = cleanName(l.text), words = name.split(" ").length;
+      let score = (words >= 2 && words <= 4 ? 10 : 0) + (/^[A-Z]/.test(name) ? 3 : 0) - Math.abs(mid(l) - mid(anchor)) / height(anchor);
+      if (score > score0) { score0 = score; best = name; }
+    }
+    return best;
+  }
+  // Postcodes as the reader sees them, with the usual letter/number mix-ups put right.
+  const PC_LOOSE = /\b([A-Z]{1,2}[0-9OIL][0-9A-Z]?)\s?([0-9OILS][A-Z0-9]{2})\b/g;
+  function postcodeIn(text) {
+    const up = text.toUpperCase().replace(/[)\]}]/g, "J").replace(/\|/g, "I");
+    for (const m of up.matchAll(PC_LOOSE)) {
+      const letters = m[1].match(/^[A-Z]{1,2}/)[0];
+      const outRest = m[1].slice(letters.length).replace(/O/g, "0").replace(/[IL]/g, "1");
+      const inward = m[2][0].replace("O", "0").replace(/[IL]/, "1").replace("S", "5") + m[2].slice(1).replace(/0/g, "O").replace(/1/g, "I").replace(/5/g, "S").replace(/8/g, "B");
+      const p = Postcodes.norm(letters + outRest + inward);
+      if (p) return p;
+    }
+    return "";
+  }
+  function parse(input) {
+    const lines = [...input].sort((a, b) => a.top - b.top || a.left - b.left);
+    const anchors = [];
+    lines.forEach((l, i) => { if (TIME_LINE.test(l.text)) anchors.push(i); });
+    const byStart = new Map();
+    anchors.forEach((ai, a) => {
+      const anchor = lines[ai]; const m = anchor.text.match(TIME_LINE); if (!m) return;
+      const start = pad(m[1]) + ":" + m[2]; const rest = (m[5] || "").trim();
+      const h = height(anchor);
+      const areaTop = anchor.top - h;
+      const areaBottom = a + 1 < anchors.length ? lines[anchors[a + 1]].top - h / 2 : anchor.bottom + 8 * h;
+      const area = lines.filter(l => l !== anchor && mid(l) >= areaTop && mid(l) < areaBottom);
+      let minutes = -1;
+      if (m[3] != null) minutes = toM(pad(m[3]) + ":" + m[4]) - toM(start);
+      if (minutes <= 0) minutes = findLength(rest);
+      if (minutes <= 0) for (const l of [...area].sort((x, y) => Math.abs(mid(x) - mid(anchor)) - Math.abs(mid(y) - mid(anchor)))) { minutes = findLength(l.text); if (minutes > 0) break; }
+      let guessed = false;
+      if (minutes <= 0) {
+        if (!rest && !area.length) return;
+        if (!hasName(rest) && bestName(area, anchor) == null) return;
+        minutes = 30; guessed = true;
+      }
+      if (minutes > 360) return;
+      const client = (hasName(rest) ? cleanName(rest) : bestName(area, anchor)) || "Visit";
+      let postcode = postcodeIn(rest);
+      if (!postcode) for (const l of area) { postcode = postcodeIn(l.text); if (postcode) break; }
+      const v = { start, minutes, end: addM(start, minutes), client, guessed, postcode };
+      const old = byStart.get(start);
+      if (!old || (old.guessed && !guessed) || (old.client === "Visit" && client !== "Visit") || (!old.postcode && postcode)) byStart.set(start, v);
+    });
+    return [...byStart.values()].sort((x, y) => x.start.localeCompare(y.start));
+  }
+
+  // Text copied with Live Text: plain lines in reading order, no positions. Screenshots pasted one after
+  // another overlap, so each visit is kept once, keyed by its start time (a client seen twice at different
+  // times, like lunch and tea, stays as two visits).
+  const EXTRA_NOT = ["key safe", "keysafe", "door code", "directions", "navigate", "call client", "care plan", "tasks", "task"];
+  const isName = s => hasName(s) && !EXTRA_NOT.some(w => s.toLowerCase().includes(w));
+  function startOf(line) {
+    const m = line.match(TIME_LINE); if (!m) return null;
+    let h = +m[1]; const pm = /^\s*\d{1,2}[:.]\d{2}\s*pm/i.test(line), am = /^\s*\d{1,2}[:.]\d{2}\s*am/i.test(line);
+    if (pm && h < 12) h += 12; if (am && h === 12) h = 0;
+    let end = null;
+    if (m[3] != null) { let e = +m[3]; if (pm && e < 12 && e + 12 > h) e += 12; end = pad(String(e)) + ":" + m[4]; }
+    return { start: pad(String(h)) + ":" + m[2], end, rest: (m[5] || "").trim() };
+  }
+  function parseText(raw) {
+    const lines = String(raw || "").split(/\r?\n/).map(s => s.replace(/\s+/g, " ").trim()).filter(Boolean);
+    const anchors = []; lines.forEach((l, i) => { if (TIME_LINE.test(l)) anchors.push(i); });
+    if (!anchors.length) return [];
+    // Does each visit's name come just after its time, or just before it?
+    let after = 0, before = 0;
+    anchors.forEach((ai, k) => {
+      const n = lines[ai + 1], p = lines[ai - 1];
+      if (n && !TIME_LINE.test(n) && isName(n)) after++;
+      if (p && !TIME_LINE.test(p) && isName(p) && (k === 0 || anchors[k - 1] < ai - 1)) before++;
+    });
+    const namesBefore = before > after;
+    // With names before the times, each visit owns its name line just above the time plus the detail
+    // lines below it, up to the next visit's name.
+    const nameAt = anchors.map((ai, k) => {
+      if (!namesBefore) return -1;
+      for (let j = ai - 1; j > (k ? anchors[k - 1] : Math.max(-1, ai - 6)); j--) if (isName(lines[j])) return j;
+      return -1;
+    });
+    // The phone's own clock at the top of each screenshot is a bare time too. Skip a bare time when the
+    // run's visits have time ranges, or when a status-bar line (signal, battery) sits next to it.
+    const ranged = anchors.filter(ai => { const t = startOf(lines[ai]); return t && t.end; }).length;
+    const STATUS = /(\b\d{1,3}\s*%|\b[345]G\b|\bLTE\b|wi-?fi|\bSOS\b)/i;
+    const byStart = new Map();
+    anchors.forEach((ai, k) => {
+      const t = startOf(lines[ai]); if (!t) return;
+      if (!t.end && findLength(t.rest) <= 0) {
+        if (ranged >= 2 || STATUS.test(lines[ai + 1] || "") || STATUS.test(t.rest)) return;
+      }
+      const nextAnchor = k + 1 < anchors.length ? anchors[k + 1] : Math.min(lines.length, ai + 8);
+      const stop = namesBefore && nameAt[k + 1] > ai ? nameAt[k + 1] : nextAnchor;
+      const chunk = (namesBefore && nameAt[k] >= 0 ? [lines[nameAt[k]]] : []).concat(lines.slice(ai + 1, stop));
+      // A name on the time line itself, e.g. "7:00am Mary Jones 45 mins BH31 6JX".
+      const lead = ((t.rest.replace(/^[\s\-–—:|•·]+/, "").match(/^[A-Za-z'’.,\- ]+/) || [""])[0]).replace(/[\s,.\-]+$/, "");
+      let minutes = t.end ? toM(t.end) - toM(t.start) : -1;
+      if (minutes <= 0) minutes = findLength(t.rest);
+      if (minutes <= 0) for (const l of chunk) { minutes = findLength(l); if (minutes > 0) break; }
+      let guessed = false;
+      const nameLine = isName(lead) ? lead : chunk.find(l => isName(l) && cleanName(l).split(" ").length >= 2) || chunk.find(isName);
+      if (minutes <= 0) {
+        if (!nameLine) return;            // a clock or heading, not a visit
+        minutes = 30; guessed = true;
+      }
+      if (minutes > 360) return;
+      const client = nameLine ? cleanName(nameLine) : "Visit";
+      let postcode = postcodeIn(t.rest);
+      if (!postcode) for (const l of chunk) { postcode = postcodeIn(l); if (postcode) break; }
+      const v = { start: t.start, minutes, end: addM(t.start, minutes), client, guessed, postcode };
+      const old = byStart.get(t.start);
+      if (!old) { byStart.set(t.start, v); return; }
+      // Same visit seen again where screenshots overlap: keep the fuller reading, never both.
+      byStart.set(t.start, {
+        ...old,
+        minutes: old.guessed && !guessed ? minutes : old.minutes,
+        end: old.guessed && !guessed ? v.end : old.end,
+        guessed: old.guessed && guessed,
+        client: old.client === "Visit" ? client : old.client,
+        postcode: old.postcode || postcode,
+      });
+    });
+    return [...byStart.values()].sort((x, y) => x.start.localeCompare(y.start));
+  }
+  // A date in the copied text, e.g. "Saturday 31 October" or "31/10/2026".
+  const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  function dateIn(raw) {
+    const s = String(raw || ""); const now = new Date(); let y, mo, d;
+    let m = s.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:,?\s+(\d{4}))?/i);
+    if (m) { d = +m[1]; mo = MONTHS[m[2].toLowerCase()]; y = m[3] ? +m[3] : now.getFullYear(); }
+    else if ((m = s.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/))) { d = +m[1]; mo = +m[2]; y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; }
+    if (!d || !mo || mo > 12 || d > 31) return "";
+    let dt = new Date(y, mo - 1, d);
+    if (!m[3] && dt - now > 180 * 864e5) dt = new Date(y - 1, mo - 1, d);
+    return `${dt.getFullYear()}-${pad(String(dt.getMonth() + 1))}-${pad(String(dt.getDate()))}`;
+  }
+  return { parse, parseText, dateIn, postcodeIn };
+})();
+
+$("shotBtn").onclick = () => $("shotIn").click();
+$("shotIn").onchange = async e => {
+  const files = [...e.target.files]; e.target.value = ""; if (!files.length) return;
+  if (!plan().active) { toast("Activate CareHours to add screenshots."); return; }
+  const btn = $("shotBtn"); const old = btn.innerHTML; btn.disabled = true;
+  const status = txt => btn.replaceChildren(el("span", "spin"), document.createTextNode(" " + txt));
+  status("Reading…");
+  try {
+    const merged = new Map();
+    for (const f of files) {
+      for (const v of Shot.parse(await OCR.lines(f, status))) {
+        const o = merged.get(v.start);
+        if (!o || (o.guessed && !v.guessed) || (o.client === "Visit" && v.client !== "Visit") || (!o.postcode && v.postcode)) merged.set(v.start, v);
+      }
+    }
+    const visits = [...merged.values()].sort((a, b) => a.start.localeCompare(b.start));
+    if (!visits.length) throw new Error("No visit times were found. Make sure the visit list with its times is on screen, and try a scrolling screenshot of the whole day.");
+    reviewShots(iso(new Date()), visits);
+  } catch (err) {
+    const msg = err && err.message && err.message !== "load" ? err.message : "The screenshot reader couldn't start. Check your connection and try again; it only needs to download once.";
+    sheet((s, close) => { s.append(el("h2", null, "Couldn't read the screenshots"), el("p", "muted", msg)); const b = el("button", "btn ghost", "OK"); b.type = "button"; b.onclick = close; s.append(b); });
+  } finally { btn.disabled = !plan().active; btn.innerHTML = old; }
+};
+
+$("pasteBtn").onclick = () => {
+  if (!plan().active) { toast("Activate CareHours to add your run."); return; }
+  sheet((s, close) => {
+    s.append(el("div", "over", "Paste your run"), el("h2", null, "Paste the copied text"));
+    const sc = el("div", "scroll");
+    const steps = el("ol", "small muted"); steps.style.margin = "0"; steps.style.paddingLeft = "20px";
+    for (const t of ["Open a screenshot of your run in Photos.", "Tap the Live Text button (lines in a frame, bottom right), then Select All, then Copy.", "Tap in the box below and Paste.", "More screenshots? Copy each one and paste it below the last. Visits that appear twice are only counted once."]) steps.append(el("li", null, t));
+    const lab = el("label", "field"); lab.htmlFor = "pasteIn"; lab.append(el("span", "small muted", "Copied text"));
+    const ta = el("textarea", "paste"); ta.id = "pasteIn"; ta.placeholder = "Paste here…"; ta.autocapitalize = "off"; ta.spellcheck = false;
+    try { const d = sessionStorage.getItem("carehours.pasteDraft"); if (d) ta.value = d; } catch {}
+    ta.oninput = () => { try { sessionStorage.setItem("carehours.pasteDraft", ta.value); } catch {} };
+    lab.append(ta); sc.append(steps, lab); s.append(sc);
+    const act = el("div", "actions");
+    const c1 = el("button", "btn ghost", "Cancel"); c1.type = "button"; c1.onclick = close;
+    const c2 = el("button", "btn sky", "Read text"); c2.type = "button";
+    c2.onclick = () => {
+      const visits = Shot.parseText(ta.value);
+      if (!visits.length) { toast("No visit times found. Copy the whole screen with Select All and paste again."); return; }
+      const date = Shot.dateIn(ta.value) || iso(new Date());
+      try { sessionStorage.removeItem("carehours.pasteDraft"); } catch {}
+      close(); reviewShots(date, visits, "Import pasted text");
+    };
+    act.append(c1, c2); s.append(act);
+  });
+};
+
+function reviewShots(date, visits, label = "Import screenshots") {
+  const keep = visits.map(() => true);
+  sheet((s, close) => {
+    s.append(el("div", "over", label));
+    const title = el("h2", "num"); s.append(title);
+    const f = el("label", "field"); f.htmlFor = "shotDate"; f.append(el("span", "small muted", "Date of this run"));
+    const di = el("input"); di.type = "date"; di.id = "shotDate"; di.value = date; f.append(di); s.append(f);
+    const sc = el("div", "scroll");
+    const upd = () => {
+      const n = keep.filter(Boolean).length, m = visits.reduce((a, v, i) => a + (keep[i] ? v.minutes : 0), 0);
+      title.textContent = `${n} visits · ${hm(m)}`;
+    };
+    visits.forEach((v, i) => {
+      const lab = el("label", "card check");
+      const cb = el("input"); cb.type = "checkbox"; cb.checked = true; cb.id = "sv" + i;
+      cb.onchange = () => { keep[i] = cb.checked; upd(); };
+      const txt = el("div", "visit"); const t = el("div", "t num"); t.append(el("span", null, `${v.start} – ${v.end}`), el("span", "muted", hm(v.minutes)));
+      txt.append(t, el("div", "c", v.client));
+      if (v.postcode) txt.append(el("div", "small muted", Postcodes.pretty(v.postcode)));
+      lab.append(cb, txt); sc.append(lab);
+    });
+    const withPc = visits.filter(v => v.postcode).length;
+    sc.prepend(el("p", withPc === visits.length ? "ok" : "warn", withPc === visits.length ? `✓ Postcodes read for all ${visits.length} visits, so mileage is worked out for you.` : `Postcodes read for ${withPc} of ${visits.length} visits. Missing ones are filled in from earlier rotas where possible, or tap the day to add them.`));
+    // Adding the run in parts (one paste now, the rest later) must not wipe or double the first part.
+    const mg = el("label", "card check"); const mcb = el("input"); mcb.type = "checkbox"; mcb.checked = true; mcb.id = "svMerge";
+    const mtx = el("div", "visit"); const mt = el("div", "c"); const ms = el("div", "small muted");
+    mtx.append(mt, ms); mg.append(mcb, mtx);
+    const mgUpd = () => {
+      const old = days[di.value]; const n = old ? old.visits.filter(o => !visits.some(v => v.start === o.start)).length : 0;
+      mg.hidden = !n; mt.textContent = `Keep ${n} other visit${n === 1 ? "" : "s"} already saved for this day`;
+      ms.textContent = "Visits at the same time are updated, never added twice. Untick to replace the whole day.";
+    };
+    di.addEventListener("change", mgUpd); mgUpd();
+    sc.append(mg, el("p", "small muted", "Untick anything that was read wrongly. Double-up partners, logged times and postcodes from your rota PDF are kept."));
+    s.append(sc); upd();
+    const act = el("div", "actions");
+    const c1 = el("button", "btn ghost", "Cancel"); c1.type = "button"; c1.onclick = close;
+    const c2 = el("button", "btn pink", "Save day"); c2.type = "button";
+    c2.onclick = async () => {
+      const dt = di.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(dt)) { di.focus(); return; }
+      const chosen = visits.filter((_, i) => keep[i]); if (!chosen.length) return;
+      const old = days[dt]; const byStart = {}; (old ? old.visits : []).forEach(v => byStart[v.start] = v);
+      const known = knownPostcodes();
+      const vs = chosen.map(v => {
+        const o = byStart[v.start] || {};
+        const client = v.client === "Visit" && o.client ? o.client : v.client;
+        const postcode = v.postcode || o.postcode || known[client.toLowerCase()] || "";
+        return { start: v.start, end: v.end, minutes: v.minutes, client, service: o.service || "", actualStart: o.actualStart || "", actualEnd: o.actualEnd || "", partner: o.partner || "", postcode };
+      });
+      if (mcb.checked && !mg.hidden && old) for (const o of old.visits) if (!vs.some(v => v.start === o.start)) vs.push(o);
+      vs.sort((a, b) => a.start.localeCompare(b.start));
+      close();
+      await saveDay({ date: dt, visits: vs, miles: old && typeof old.miles === "number" ? old.miles : null });
+      const target = periodStart(parseISO(dt)), cur = periodStart(new Date());
+      offset = (target.getFullYear() - cur.getFullYear()) * 12 + target.getMonth() - cur.getMonth();
+      render(); toast(`${vs.length} visits saved for ${dayLabel(dt)}`);
+    };
+    act.append(c1, c2); s.append(act);
+  });
+}
+
+// ---------- start ----------
+$("prevP").onclick = () => { offset--; render(); };
+$("nextP").onclick = () => { offset++; render(); };
+setInterval(() => { if (!$("sheetHost").childNodes.length) render(); }, 60000);
+initStore();
+</script>
+
+</body>
+</html>
